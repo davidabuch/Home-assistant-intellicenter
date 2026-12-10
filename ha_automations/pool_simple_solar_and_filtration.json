@@ -1,7 +1,7 @@
 {
   "id": "1791536051066",
   "alias": "Pool Simple Solar and Filtration - Commissioning",
-  "description": "Lightweight HA controller; IntelliCenter Manual Bridge owns native writes. Solar starts/adoption require valid pool temperature below target and Solar/Eco Heat preference. End owned target-satisfied daytime sessions unless nighttime debt or independent circulation/safety authority applies. Five-minute Solar-loss trigger and Eco Heat recovery policy retained. Filtration credits verified Pool pump-running minute ticks, independent of equipment ownership; sole ledger rollover at 08:00. Automatic Ownership OFF yields equipment authority. Spa, sanitation, freeze, service mode and outage protection preempt schedule equipment commands. No RPM or persistent preset writes. Minute reconciliation recovers after HA reload/restart without blind startup replay. Manual ownership releases the schedule claim without equipment commands; delayed claims recheck current authority. Sanitation release event immediately reconciles normal pool authority without changing Automatic Ownership. Cold-weather manual Pool circulation is adopted for remaining filtration debt; when debt is already satisfied, preserve ten-minute manual service grace then release. Unowned native Pool starts receive ten minutes of service grace before ordinary commands. One restored manual-circulation marker distinguishes adopted filtration from Solar so debt, not roof/calendar or target satisfaction, terminates filtration-only circulation. Confirmed Solar promotion restores existing five-minute loss/thermal shutdown rules. Master OFF and all safety priorities remain authoritative. AUX 9 cleaning suppresses ordinary schedule commands until confirmed OFF for 20 seconds; native observation freshness is separately required by schedule gate.",
+  "description": "Lightweight HA controller; IntelliCenter Manual Bridge owns native writes. Solar starts/adoption require valid pool temperature below target and Solar/Eco Heat preference. End owned target-satisfied daytime sessions unless nighttime debt or independent circulation/safety authority applies. Five-minute Solar-loss trigger and Eco Heat recovery policy retained. Filtration credits verified Pool pump-running minute ticks, independent of equipment ownership; sole ledger rollover at 08:00. Automatic Ownership OFF yields equipment authority. Spa, sanitation, freeze, service mode and outage protection preempt schedule equipment commands. No RPM or persistent preset writes. Minute reconciliation recovers after HA reload/restart without blind startup replay. Manual ownership releases the schedule claim without equipment commands; delayed claims recheck current authority. Sanitation release event immediately reconciles normal pool authority without changing Automatic Ownership. Cold-weather manual Pool circulation is adopted for remaining filtration debt; when debt is already satisfied, preserve ten-minute manual service grace then release. Unowned native Pool starts receive ten minutes of service grace before ordinary commands. One restored manual-circulation marker distinguishes adopted filtration from Solar so debt, not roof/calendar or target satisfaction, terminates filtration-only circulation. Confirmed Solar promotion restores existing five-minute loss/thermal shutdown rules. Master OFF and all safety priorities remain authoritative. AUX 9 cleaning suppresses ordinary schedule commands until confirmed OFF for 20 seconds; native observation freshness is separately required by schedule gate. Seasonal solar startup protection: Nov 1 through Apr 1 inclusive, valid Pool water below 70 F blocks automatic solar-driven starts/adoption and solar-only retention at quota/08:00 rollover. Overnight debt, actual manually initiated circulation, cleaning and safety retain existing authority.",
   "triggers": [
     {
       "trigger": "numeric_state",
@@ -729,6 +729,26 @@
                       "condition": "numeric_state",
                       "entity_id": "sensor.pool_temperature",
                       "below": "sensor.pool_target_temperature"
+                    },
+                    {
+                      "condition": "not",
+                      "conditions": [
+                        {
+                          "condition": "and",
+                          "conditions": [
+                            {
+                              "condition": "template",
+                              "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                            },
+                            {
+                              "condition": "numeric_state",
+                              "entity_id": "sensor.pool_temperature",
+                              "above": 31,
+                              "below": 70
+                            }
+                          ]
+                        }
+                      ]
                     }
                   ]
                 }
@@ -943,6 +963,26 @@
                       "condition": "numeric_state",
                       "entity_id": "sensor.pool_temperature",
                       "below": "sensor.pool_target_temperature"
+                    },
+                    {
+                      "condition": "not",
+                      "conditions": [
+                        {
+                          "condition": "and",
+                          "conditions": [
+                            {
+                              "condition": "template",
+                              "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                            },
+                            {
+                              "condition": "numeric_state",
+                              "entity_id": "sensor.pool_temperature",
+                              "above": 31,
+                              "below": 70
+                            }
+                          ]
+                        }
+                      ]
                     }
                   ]
                 }
@@ -1640,9 +1680,42 @@
                       "state": "off"
                     },
                     {
-                      "condition": "numeric_state",
-                      "entity_id": "sensor.solar_temperature",
-                      "below": 90
+                      "condition": "or",
+                      "conditions": [
+                        {
+                          "condition": "numeric_state",
+                          "entity_id": "sensor.solar_temperature",
+                          "below": 90
+                        },
+                        {
+                          "condition": "and",
+                          "conditions": [
+                            {
+                              "condition": "and",
+                              "conditions": [
+                                {
+                                  "condition": "template",
+                                  "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                                },
+                                {
+                                  "condition": "numeric_state",
+                                  "entity_id": "sensor.pool_temperature",
+                                  "above": 31,
+                                  "below": 70
+                                }
+                              ]
+                            },
+                            {
+                              "condition": "state",
+                              "entity_id": "input_select.pool_heating_preference",
+                              "state": [
+                                "Solar",
+                                "Eco Heat"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "condition": "state",
@@ -1742,6 +1815,44 @@
                       "state": "off"
                     },
                     {
+                      "condition": "or",
+                      "conditions": [
+                        {
+                          "condition": "numeric_state",
+                          "entity_id": "sensor.solar_temperature",
+                          "below": 90
+                        },
+                        {
+                          "condition": "and",
+                          "conditions": [
+                            {
+                              "condition": "and",
+                              "conditions": [
+                                {
+                                  "condition": "template",
+                                  "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                                },
+                                {
+                                  "condition": "numeric_state",
+                                  "entity_id": "sensor.pool_temperature",
+                                  "above": 31,
+                                  "below": 70
+                                }
+                              ]
+                            },
+                            {
+                              "condition": "state",
+                              "entity_id": "input_select.pool_heating_preference",
+                              "state": [
+                                "Solar",
+                                "Eco Heat"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
                       "action": "climate.set_hvac_mode",
                       "target": {
                         "entity_id": "climate.pool_thermostat"
@@ -1803,6 +1914,26 @@
                       "condition": "numeric_state",
                       "entity_id": "sensor.pool_temperature",
                       "below": "sensor.pool_target_temperature"
+                    },
+                    {
+                      "condition": "not",
+                      "conditions": [
+                        {
+                          "condition": "and",
+                          "conditions": [
+                            {
+                              "condition": "template",
+                              "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                            },
+                            {
+                              "condition": "numeric_state",
+                              "entity_id": "sensor.pool_temperature",
+                              "above": 31,
+                              "below": 70
+                            }
+                          ]
+                        }
+                      ]
                     }
                   ],
                   "sequence": [
@@ -1916,6 +2047,26 @@
                                 "Solar",
                                 "Eco Heat"
                               ]
+                            },
+                            {
+                              "condition": "not",
+                              "conditions": [
+                                {
+                                  "condition": "and",
+                                  "conditions": [
+                                    {
+                                      "condition": "template",
+                                      "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                                    },
+                                    {
+                                      "condition": "numeric_state",
+                                      "entity_id": "sensor.pool_temperature",
+                                      "above": 31,
+                                      "below": 70
+                                    }
+                                  ]
+                                }
+                              ]
                             }
                           ]
                         }
@@ -2021,6 +2172,26 @@
               "condition": "numeric_state",
               "entity_id": "sensor.pool_temperature",
               "below": "sensor.pool_target_temperature"
+            },
+            {
+              "condition": "not",
+              "conditions": [
+                {
+                  "condition": "and",
+                  "conditions": [
+                    {
+                      "condition": "template",
+                      "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                    },
+                    {
+                      "condition": "numeric_state",
+                      "entity_id": "sensor.pool_temperature",
+                      "above": 31,
+                      "below": 70
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "sequence": [
@@ -2202,6 +2373,26 @@
                       "state": [
                         "Solar",
                         "Eco Heat"
+                      ]
+                    },
+                    {
+                      "condition": "not",
+                      "conditions": [
+                        {
+                          "condition": "and",
+                          "conditions": [
+                            {
+                              "condition": "template",
+                              "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                            },
+                            {
+                              "condition": "numeric_state",
+                              "entity_id": "sensor.pool_temperature",
+                              "above": 31,
+                              "below": 70
+                            }
+                          ]
+                        }
                       ]
                     }
                   ]
@@ -2314,6 +2505,26 @@
               "condition": "numeric_state",
               "entity_id": "sensor.pool_temperature",
               "below": "sensor.pool_target_temperature"
+            },
+            {
+              "condition": "not",
+              "conditions": [
+                {
+                  "condition": "and",
+                  "conditions": [
+                    {
+                      "condition": "template",
+                      "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                    },
+                    {
+                      "condition": "numeric_state",
+                      "entity_id": "sensor.pool_temperature",
+                      "above": 31,
+                      "below": 70
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "sequence": [
@@ -2321,6 +2532,26 @@
               "condition": "state",
               "entity_id": "input_boolean.pool_automatic_ownership",
               "state": "on"
+            },
+            {
+              "condition": "not",
+              "conditions": [
+                {
+                  "condition": "and",
+                  "conditions": [
+                    {
+                      "condition": "template",
+                      "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                    },
+                    {
+                      "condition": "numeric_state",
+                      "entity_id": "sensor.pool_temperature",
+                      "above": 31,
+                      "below": 70
+                    }
+                  ]
+                }
+              ]
             },
             {
               "action": "input_boolean.turn_on",
@@ -2414,6 +2645,26 @@
               "condition": "numeric_state",
               "entity_id": "sensor.pool_temperature",
               "below": "sensor.pool_target_temperature"
+            },
+            {
+              "condition": "not",
+              "conditions": [
+                {
+                  "condition": "and",
+                  "conditions": [
+                    {
+                      "condition": "template",
+                      "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                    },
+                    {
+                      "condition": "numeric_state",
+                      "entity_id": "sensor.pool_temperature",
+                      "above": 31,
+                      "below": 70
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "sequence": [
@@ -2595,6 +2846,26 @@
                       "state": [
                         "Solar",
                         "Eco Heat"
+                      ]
+                    },
+                    {
+                      "condition": "not",
+                      "conditions": [
+                        {
+                          "condition": "and",
+                          "conditions": [
+                            {
+                              "condition": "template",
+                              "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                            },
+                            {
+                              "condition": "numeric_state",
+                              "entity_id": "sensor.pool_temperature",
+                              "above": 31,
+                              "below": 70
+                            }
+                          ]
+                        }
                       ]
                     }
                   ]
@@ -2989,6 +3260,26 @@
                                 "Solar",
                                 "Eco Heat"
                               ]
+                            },
+                            {
+                              "condition": "not",
+                              "conditions": [
+                                {
+                                  "condition": "and",
+                                  "conditions": [
+                                    {
+                                      "condition": "template",
+                                      "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                                    },
+                                    {
+                                      "condition": "numeric_state",
+                                      "entity_id": "sensor.pool_temperature",
+                                      "above": 31,
+                                      "below": 70
+                                    }
+                                  ]
+                                }
+                              ]
                             }
                           ]
                         }
@@ -3277,6 +3568,34 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "condition": "and",
+                  "conditions": [
+                    {
+                      "condition": "and",
+                      "conditions": [
+                        {
+                          "condition": "template",
+                          "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                        },
+                        {
+                          "condition": "numeric_state",
+                          "entity_id": "sensor.pool_temperature",
+                          "above": 31,
+                          "below": 70
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "state",
+                      "entity_id": "input_select.pool_heating_preference",
+                      "state": [
+                        "Solar",
+                        "Eco Heat"
+                      ]
+                    }
+                  ]
                 }
               ]
             }
@@ -3363,6 +3682,81 @@
               "state": "off"
             },
             {
+              "condition": "or",
+              "conditions": [
+                {
+                  "condition": "numeric_state",
+                  "entity_id": "sensor.solar_temperature",
+                  "below": 90
+                },
+                {
+                  "condition": "and",
+                  "conditions": [
+                    {
+                      "condition": "numeric_state",
+                      "entity_id": "sensor.pool_temperature",
+                      "above": 31,
+                      "below": 121
+                    },
+                    {
+                      "condition": "numeric_state",
+                      "entity_id": "sensor.pool_target_temperature",
+                      "above": 39,
+                      "below": 105
+                    },
+                    {
+                      "condition": "or",
+                      "conditions": [
+                        {
+                          "condition": "not",
+                          "conditions": [
+                            {
+                              "condition": "numeric_state",
+                              "entity_id": "sensor.pool_temperature",
+                              "below": "sensor.pool_target_temperature"
+                            }
+                          ]
+                        },
+                        {
+                          "condition": "state",
+                          "entity_id": "input_select.pool_heating_preference",
+                          "state": "Off"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "condition": "and",
+                  "conditions": [
+                    {
+                      "condition": "and",
+                      "conditions": [
+                        {
+                          "condition": "template",
+                          "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                        },
+                        {
+                          "condition": "numeric_state",
+                          "entity_id": "sensor.pool_temperature",
+                          "above": 31,
+                          "below": 70
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "state",
+                      "entity_id": "input_select.pool_heating_preference",
+                      "state": [
+                        "Solar",
+                        "Eco Heat"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
               "action": "climate.set_hvac_mode",
               "target": {
                 "entity_id": "climate.pool_thermostat"
@@ -3430,6 +3824,26 @@
               "condition": "time",
               "after": "08:00:00",
               "before": "23:59:59"
+            },
+            {
+              "condition": "not",
+              "conditions": [
+                {
+                  "condition": "and",
+                  "conditions": [
+                    {
+                      "condition": "template",
+                      "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                    },
+                    {
+                      "condition": "numeric_state",
+                      "entity_id": "sensor.pool_temperature",
+                      "above": 31,
+                      "below": 70
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "sequence": [
@@ -3542,6 +3956,26 @@
                       "state": [
                         "Solar",
                         "Eco Heat"
+                      ]
+                    },
+                    {
+                      "condition": "not",
+                      "conditions": [
+                        {
+                          "condition": "and",
+                          "conditions": [
+                            {
+                              "condition": "template",
+                              "value_template": "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}"
+                            },
+                            {
+                              "condition": "numeric_state",
+                              "entity_id": "sensor.pool_temperature",
+                              "above": 31,
+                              "below": 70
+                            }
+                          ]
+                        }
                       ]
                     }
                   ]
