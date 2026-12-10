@@ -45,12 +45,14 @@ class Replay:
             'binary_sensor.solar_heating_active':'off',
             'binary_sensor.solar_delivery_confirmed':'off',
             'sensor.native_observation_age':'1',
+            'binary_sensor.pool_cleaning_active':'off',
         }
         self.states.update(changes)
         self.commands = []
         self.before_command = None
         self.ages = {}
         self.events = []
+        self.month_day = '07-15'
 
     def numeric(self, value):
         try:
@@ -86,8 +88,10 @@ class Replay:
             # HA uses inclusive after / exclusive before.
             return a <= self.time < b if a < b else self.time >= a or self.time < b
         if t == 'template':
-            # Only the exact existing ledger comparison expressions are used.
+            # Interpret only explicitly supported production templates.
             expr = c['value_template']
+            if expr == "{{ now().strftime('%m-%d') >= '11-01' or now().strftime('%m-%d') <= '04-01' }}":
+                return self.month_day >= '11-01' or self.month_day <= '04-01'
             if expr not in {
                 "{{ states('counter.pool_simple_filtration_minutes') | int(0) < states('sensor.pool_daily_filtration_target') | int(600) }}",
                 "{{ states('counter.pool_simple_filtration_minutes') | int(0) >= states('sensor.pool_daily_filtration_target') | int(600) }}",
@@ -128,6 +132,7 @@ class Replay:
                     self.states[e]=a['data']['option']
                 else: raise AssertionError('Unsupported action '+service)
                 if self.before_command: self.before_command(self,a)
+            elif 'stop' in a: raise Halt()
             elif 'delay' in a: pass
             elif 'event' in a: self.events.append(a['event'])
             else: raise AssertionError('Unsupported action '+str(a))
